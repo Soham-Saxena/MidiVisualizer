@@ -1,4 +1,6 @@
+#include <iostream>
 #include "MidiInput.hpp"
+
 
 MidiMessage decodeMidi(DWORD_PTR data){
     return {
@@ -14,7 +16,6 @@ bool MidiMessage::isNoteOff() const{
 }
 
 bool MidiMessage::isNoteOn() const{
-    unsigned kind = status & 0xF0;
     return (status & 0xF0) == 0x90 && velocity > 0;
 }
 

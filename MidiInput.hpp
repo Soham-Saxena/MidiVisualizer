@@ -1,11 +1,10 @@
-#include <iostream>
+#pragma once
+
 #include <queue>
 #include <mutex>
 #include <windows.h>
 #include <atomic>
 #include <mmsystem.h>
-
-#pragma once
 
 struct MidiMessage{
     unsigned status;

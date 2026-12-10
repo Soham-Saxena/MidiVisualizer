@@ -1,3 +1,5 @@
+#include <stdexcept>
+
 #include "KeyboardLayout.hpp"
 
 D2D1_RECT_F KeyboardLayout::keyRect(unsigned midiKey, D2D1_SIZE_F size) const{
@@ -20,7 +22,7 @@ D2D1_RECT_F KeyboardLayout::keyRect(unsigned midiKey, D2D1_SIZE_F size) const{
     else{
         int wKey = midiKey - 1;
         float wKeyWidth = (size.width / this->whiteKeyCount());
-        int prevWkeyLoc = (this->whiteKeyCount(wKey) + 1) * wKeyWidth;
+        float prevWkeyLoc = (this->whiteKeyCount(wKey) + 1) * wKeyWidth;
         float keyWidth = wKeyWidth * this->blackKeyRatio_.second;
 
         rect.top    = size.height - size.height * this->whiteKeyRatio_;

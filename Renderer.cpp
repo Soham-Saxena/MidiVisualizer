@@ -1,3 +1,4 @@
+#include <iostream>
 #include "Renderer.hpp"
 
 bool Renderer::initialize(HWND window){
@@ -72,7 +73,7 @@ HRESULT Renderer::draw(const KeyboardState& state, int channel){
             );
     };
 
-    for(int i = this->keyboardLayout_.getFirstNote(); i <= this->keyboardLayout_.lastMidiNote(); i++){
+    for(unsigned i = this->keyboardLayout_.getFirstNote(); i <= this->keyboardLayout_.lastMidiNote(); i++){
         if (this->keyboardLayout_.isWhiteKey(i)){
             D2D1_RECT_F rect = this->keyboardLayout_.keyRect(i, size);
             if (state.pressed.at(channel).at(i))
@@ -85,7 +86,7 @@ HRESULT Renderer::draw(const KeyboardState& state, int channel){
                 );
         }
     }
-    for(int i = this->keyboardLayout_.getFirstNote(); i <= this->keyboardLayout_.lastMidiNote(); i++){
+    for(unsigned i = this->keyboardLayout_.getFirstNote(); i <= this->keyboardLayout_.lastMidiNote(); i++){
         if (!this->keyboardLayout_.isWhiteKey(i)){
             D2D1_RECT_F rect = this->keyboardLayout_.keyRect(i, size);
             if (state.pressed.at(channel).at(i))

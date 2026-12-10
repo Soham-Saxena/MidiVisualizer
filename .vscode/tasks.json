@@ -15,7 +15,11 @@
                 "${fileDirname}\\${fileBasenameNoExtension}.exe",
                 "-lwinmm",
                 "-luser32",
-                "-ld2d1"
+                "-ld2d1",
+                "-Wall",
+                "-Wextra",
+                "-DUNICODE",
+                "-D_UNICODE"
             ],
             "options": {
                 "cwd": "${fileDirname}"

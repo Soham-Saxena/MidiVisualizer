@@ -2,6 +2,7 @@
 
 #include "MidiInput.hpp"
 #include <array>
+#include <iostream>
 
 struct KeyboardState{
     //Array of format `[channel][key]` that holds whether a specified key is current pressed or not.
@@ -14,12 +15,12 @@ struct KeyboardState{
      * @param logFail Boolean flag to determine whether failures are logged or not.
      */
     void update(const MidiMessage& message, bool logFail = false){
-        if (message.note > 128) {
+        if (message.note >= 128) {
             if (logFail) std::cerr << "Message note is out of range.\n";
             return;
         }
 
-        unsigned channel = message.status && 0x0F;
+        unsigned channel = message.status & 0x0F;
         if (message.isNoteOff())
             pressed[channel][message.note] = false;
         else if (message.isNoteOn()){

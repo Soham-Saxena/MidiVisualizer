@@ -1,6 +1,3 @@
-#define UNICODE
-#define UNICODE_
-
 #include <iostream>
 #include <array>
 #include <windows.h>
@@ -80,7 +77,6 @@ void printKeyboardState(const KeyboardState& state){
 
 int main(){
     AppData data{};
-    data.channel = 1;
 
     if(!data.mInput.start(0, true)) return 1;
 

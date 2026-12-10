@@ -1,0 +1,10 @@
+# Build outputs: generated from source, so they don't belong in version control
+*.exe
+*.o
+*.obj
+*.pdb
+*.ilk
+
+# Build directories (for when you move to CMake later)
+build/
+out/

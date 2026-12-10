@@ -1,10 +1,8 @@
 #pragma once
 #include <d2d1.h>
 #include <windows.h>
-#include <array>
 #include "KeyboardLayout.hpp"
 #include "KeyboardState.hpp"
-#include <iostream>
 
 class Renderer{
     public:
