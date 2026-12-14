@@ -4,16 +4,8 @@
 #include <mutex>
 #include <windows.h>
 #include <atomic>
+#include "MidiMessage.hpp"
 #include <mmsystem.h>
-
-struct MidiMessage{
-    unsigned status;
-    unsigned note;
-    unsigned velocity;
-
-    bool isNoteOn() const;
-    bool isNoteOff() const;
-};
 
 class MidiInput{
     public:

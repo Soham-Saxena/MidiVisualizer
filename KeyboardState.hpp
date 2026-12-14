@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MidiInput.hpp"
+#include "MidiMessage.hpp"
 #include <array>
 #include <iostream>
 

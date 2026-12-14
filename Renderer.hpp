@@ -3,6 +3,7 @@
 #include <windows.h>
 #include "KeyboardLayout.hpp"
 #include "KeyboardState.hpp"
+#include "Rect.hpp"
 
 class Renderer{
     public:
@@ -42,5 +43,5 @@ class Renderer{
        ID2D1Factory* factory_ = nullptr; 
        ID2D1HwndRenderTarget* target_ = nullptr;
        ID2D1SolidColorBrush* brush_ = nullptr;
-       KeyboardLayout keyboardLayout_{};       
+       KeyboardLayout keyboardLayout_{}; 
 };

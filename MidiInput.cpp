@@ -8,15 +8,6 @@ MidiMessage decodeMidi(DWORD_PTR data){
         static_cast<unsigned>((data >> 8) &  0xFF),
         static_cast<unsigned>((data >> 16) & 0xFF)
     };
-} 
-
-bool MidiMessage::isNoteOff() const{
-    unsigned kind = status & 0xF0;
-    return kind == 0x80 || (kind == 0x90 && velocity == 0);
-}
-
-bool MidiMessage::isNoteOn() const{
-    return (status & 0xF0) == 0x90 && velocity > 0;
 }
 
 bool MidiInput::start(UINT deviceId, bool logFail){

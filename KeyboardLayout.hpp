@@ -1,8 +1,9 @@
 #pragma once
-#include <d2d1.h>
+
 #include <array>
 #include <cstdint>
 #include <utility>
+#include "Rect.hpp"
 
 class KeyboardLayout{
     public:
@@ -44,7 +45,7 @@ class KeyboardLayout{
          * @param midiKey The midiKey whos rectangle is to be calculated.
          * @param size The renderers size.
          */
-        D2D1_RECT_F keyRect(unsigned midiKey, D2D1_SIZE_F size) const;
+        Rect keyRect(unsigned midiKey, Rect size) const;
     private:
         unsigned firstMidiNote_;
         unsigned keyCount_;

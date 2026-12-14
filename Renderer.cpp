@@ -1,6 +1,20 @@
 #include <iostream>
 #include "Renderer.hpp"
 
+namespace{
+    //Conversion functions
+    // Rect toRect(D2D1_RECT_F d_rect){
+    //     return Rect(d_rect.top, d_rect.bottom, d_rect.left, d_rect.right);
+    // }
+    Rect toRect(D2D1_SIZE_F d_size){
+        return Rect(0, d_size.height, 0, d_size.width);
+    }
+
+    D2D1_RECT_F toD2D1Rect(Rect rect){
+        return D2D1::RectF(rect.left, rect.top, rect.right, rect.bottom);
+    }
+}
+
 bool Renderer::initialize(HWND window){
     HRESULT result = D2D1CreateFactory(
         D2D1_FACTORY_TYPE_SINGLE_THREADED,
@@ -75,7 +89,7 @@ HRESULT Renderer::draw(const KeyboardState& state, int channel){
 
     for(unsigned i = this->keyboardLayout_.getFirstNote(); i <= this->keyboardLayout_.lastMidiNote(); i++){
         if (this->keyboardLayout_.isWhiteKey(i)){
-            D2D1_RECT_F rect = this->keyboardLayout_.keyRect(i, size);
+            D2D1_RECT_F rect = toD2D1Rect(this->keyboardLayout_.keyRect(i, toRect(size)));
             if (state.pressed.at(channel).at(i))
                 fillPressedKey(rect);
             else
@@ -88,7 +102,7 @@ HRESULT Renderer::draw(const KeyboardState& state, int channel){
     }
     for(unsigned i = this->keyboardLayout_.getFirstNote(); i <= this->keyboardLayout_.lastMidiNote(); i++){
         if (!this->keyboardLayout_.isWhiteKey(i)){
-            D2D1_RECT_F rect = this->keyboardLayout_.keyRect(i, size);
+            D2D1_RECT_F rect = toD2D1Rect(this->keyboardLayout_.keyRect(i, toRect(size)));
             if (state.pressed.at(channel).at(i))
                 fillPressedKey(rect);
             else
@@ -101,7 +115,6 @@ HRESULT Renderer::draw(const KeyboardState& state, int channel){
 
     return target_->EndDraw();
 }
-
 
 
 Renderer::~Renderer(){
