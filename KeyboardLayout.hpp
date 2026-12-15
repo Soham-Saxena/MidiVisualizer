@@ -35,8 +35,8 @@ class KeyboardLayout{
             return firstMidiNote_ + keyCount_ - 1;
         }
         //Returns whether provided midiKey is a white key or not.
-        bool isWhiteKey(unsigned midiKey) const{
-            return (this->whiteKeys_.at((midiKey % 12) + 1) - this->whiteKeys_.at(midiKey % 12) != 0);
+        static bool isWhiteKey(unsigned midiKey){
+            return (whiteKeys_.at((midiKey % 12) + 1) - whiteKeys_.at(midiKey % 12) != 0);
         }
 
         /**
