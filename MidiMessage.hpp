@@ -1,4 +1,6 @@
 #pragma once
+#include "Clock.hpp"
+
 
 struct MidiMessage{
     unsigned status;
@@ -12,4 +14,5 @@ struct MidiMessage{
         unsigned kind = status & 0xF0;
         return kind == 0x80 || (kind == 0x90 && velocity == 0);
     }
+    Clock::time_point msgTimestamp{};
 };

@@ -7,7 +7,6 @@ namespace{
         {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 }
 
-
 std::string noteName(unsigned midiKey){
     if (midiKey >= 128)
         throw std::out_of_range{"Provided midi key is out of range."};

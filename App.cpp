@@ -132,6 +132,8 @@ int main(){
         while(data.mInput.poll(event)){
             if (!event.isNoteOff() && !event.isNoteOn())
                 continue;
+            int channel = event.status & 0x0F;
+    
             data.state.update(event);
             InvalidateRect(window, nullptr, FALSE);
         }

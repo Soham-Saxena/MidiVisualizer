@@ -1,5 +1,7 @@
 #include <iostream>
 #include "MidiInput.hpp"
+#include "Clock.hpp"
+#include <mmsystem.h>
 
 
 MidiMessage decodeMidi(DWORD_PTR data){
@@ -83,6 +85,7 @@ void CALLBACK MidiInput::onMidi(
 
 void MidiInput::handleMessage(DWORD_PTR data){
     MidiMessage event = decodeMidi(data);
+    event.msgTimestamp = Clock::now();
 
     std::lock_guard<std::mutex> lock(messageMutex_);
     if(messages_.size() >= this->queueLimit){

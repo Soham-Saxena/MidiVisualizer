@@ -4,6 +4,7 @@
 *.obj
 *.pdb
 *.ilk
+*_test.cpp
 
 # Build directories (for when you move to CMake later)
 build/

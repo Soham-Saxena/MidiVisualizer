@@ -4,8 +4,8 @@
 #include <mutex>
 #include <windows.h>
 #include <atomic>
-#include "MidiMessage.hpp"
 #include <mmsystem.h>
+#include "MidiMessage.hpp"
 
 class MidiInput{
     public:
