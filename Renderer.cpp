@@ -1,11 +1,9 @@
 #include <iostream>
 #include "Renderer.hpp"
+#include "Rect.hpp"
 
 namespace{
     //Conversion functions
-    // Rect toRect(D2D1_RECT_F d_rect){
-    //     return Rect(d_rect.top, d_rect.bottom, d_rect.left, d_rect.right);
-    // }
     Rect toRect(D2D1_SIZE_F d_size){
         return Rect(0, d_size.height, 0, d_size.width);
     }
@@ -13,6 +11,12 @@ namespace{
     D2D1_RECT_F toD2D1Rect(Rect rect){
         return D2D1::RectF(rect.left, rect.top, rect.right, rect.bottom);
     }
+    constexpr auto borderColor = D2D1::ColorF::Black;
+    constexpr auto backgroundColor = D2D1::ColorF::White;
+}
+
+ID2D1SolidColorBrush*& Renderer::brush(Renderer::Brushes b){
+    return brushes_.at(static_cast<size_t>(b));
 }
 
 bool Renderer::initialize(HWND window){
@@ -47,10 +51,18 @@ bool Renderer::initialize(HWND window){
     }
 
     result = target_->CreateSolidColorBrush(
-        D2D1::ColorF(D2D1::ColorF::Black),
-        &brush_
+        D2D1::ColorF(borderColor),
+        &(brush(Brushes::Border))
     );
+    if (FAILED(result)){
+        std::cerr << "Failed to create black brush.";
+        return false;
+    }
 
+    result = target_->CreateSolidColorBrush(
+        pressedColor_,
+        &(brush(Brushes::PressFill))
+    );
     return SUCCEEDED(result);
 }
 
@@ -68,49 +80,44 @@ HRESULT Renderer::draw(int channel){
 
 HRESULT Renderer::draw(const KeyboardState& state, int channel){
     target_->BeginDraw();
-    target_->Clear(D2D1::ColorF(D2D1::ColorF::White));
+    target_->Clear(D2D1::ColorF(backgroundColor));
 
     D2D1_SIZE_F size = target_->GetSize();
 
-    auto fillPressedKey = [this](const D2D1_RECT_F& rect){
-        D2D1_COLOR_F color = brush_->GetColor();
-            brush_->SetColor(D2D1::ColorF(D2D1::ColorF::BlueViolet));
+    const Rect r_size = toRect(size);
+
+    auto drawKey = [&](unsigned midiKey){
+        D2D1_RECT_F rect = toD2D1Rect(keyboardLayout_.keyRect(midiKey, r_size));
+        const bool pressed = state.pressed.at(channel).at(midiKey);
+        const bool isWhite = keyboardLayout_.isWhiteKey(midiKey);
+        if (pressed)
             target_->FillRectangle(
                 rect,
-                brush_
+                brush(Brushes::PressFill)
             );
-            brush_->SetColor(color);
+        else if (!isWhite)
+            target_->FillRectangle(
+                rect,
+                brush(Brushes::Border)
+            );
+
+        if(pressed || isWhite)
             target_->DrawRectangle(
                 rect,
-                brush_,
-                2.0f
+                brush(Brushes::Border),
+                strokeWidth_
             );
     };
 
-    for(unsigned i = this->keyboardLayout_.getFirstNote(); i <= this->keyboardLayout_.lastMidiNote(); i++){
-        if (this->keyboardLayout_.isWhiteKey(i)){
-            D2D1_RECT_F rect = toD2D1Rect(this->keyboardLayout_.keyRect(i, toRect(size)));
-            if (state.pressed.at(channel).at(i))
-                fillPressedKey(rect);
-            else
-                target_->DrawRectangle(
-                    rect,
-                    brush_,
-                    2.0f
-                );
-        }
+    const unsigned first = this->keyboardLayout_.getFirstNote();
+    const unsigned last = this->keyboardLayout_.lastMidiNote();
+    for(unsigned i = first; i <= last; i++){
+        if (this->keyboardLayout_.isWhiteKey(i))
+            drawKey(i);
     }
-    for(unsigned i = this->keyboardLayout_.getFirstNote(); i <= this->keyboardLayout_.lastMidiNote(); i++){
-        if (!this->keyboardLayout_.isWhiteKey(i)){
-            D2D1_RECT_F rect = toD2D1Rect(this->keyboardLayout_.keyRect(i, toRect(size)));
-            if (state.pressed.at(channel).at(i))
-                fillPressedKey(rect);
-            else
-                target_->FillRectangle(
-                    rect, 
-                    brush_
-                );
-        }
+    for(unsigned i = first; i <= last; i++){
+        if (!this->keyboardLayout_.isWhiteKey(i))
+            drawKey(i);
     }
 
     return target_->EndDraw();
@@ -118,12 +125,13 @@ HRESULT Renderer::draw(const KeyboardState& state, int channel){
 
 
 Renderer::~Renderer(){
-    if (brush_)
-        brush_->Release();
+    for (auto brush : this->brushes_){
+        if (brush)
+            brush->Release();
+    }
     if (target_)
         target_->Release();
     if (factory_)
         factory_->Release();
-    
 }
 
