@@ -6,6 +6,6 @@
 *.ilk
 *_test.cpp
 
-# Build directories (for when you move to CMake later)
+# Build directories (for CMake later)
 build/
 out/
