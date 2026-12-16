@@ -1,5 +1,4 @@
 #include <iostream>
-#include <array>
 #include <windows.h>
 
 #include "MidiInput.hpp"
@@ -11,6 +10,7 @@ struct AppData{
     MidiInput mInput;
     KeyboardState state;
     int channel = 0;
+    bool minimized = false;
 };
 
 LRESULT CALLBACK windowProc(
@@ -20,18 +20,7 @@ LRESULT CALLBACK windowProc(
         PAINTSTRUCT paint{};
         BeginPaint(window, &paint);
 
-        auto* data = reinterpret_cast<AppData*>(
-            GetWindowLongPtrW(window, GWLP_USERDATA)
-        );
-
-        HRESULT result = data ? data->renderer.draw(data->state, data->channel) : E_FAIL;
-
         EndPaint(window, &paint);
-
-        if(FAILED(result)){
-            DestroyWindow(window);
-            return 1;
-        }
         return 0;
     }
     if (message == WM_SIZE){
@@ -39,10 +28,13 @@ LRESULT CALLBACK windowProc(
             GetWindowLongPtrW(window, GWLP_USERDATA)
         );
 
-        if (data && wParam != SIZE_MINIMIZED){
-            data->renderer.resize(LOWORD(lParam), HIWORD(lParam));
-            InvalidateRect(window, nullptr, FALSE);
+        if (data){
+            if (wParam != SIZE_MINIMIZED)
+                data->renderer.resize(LOWORD(lParam), HIWORD(lParam));
+        
+            data->minimized = (wParam == SIZE_MINIMIZED);
         }
+
         return 0;
     }
     if (message == WM_DESTROY){
@@ -121,30 +113,44 @@ int main(){
     );
     
     ShowWindow(window, SW_SHOW);
-    SetTimer(window, 1, 16, nullptr);
-
     MSG message{};
-    int result;
+    bool running = true;
 
-    while ((result = GetMessageW(&message, nullptr, 0, 0)) > 0){
+    while(running){
+        while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)){
+            if (message.message == WM_QUIT){
+                running = false;
+                break;
+            }
+            
+            TranslateMessage(&message);
+            DispatchMessageW(&message);
+        }
+        if(!running) break;
+
         MidiMessage event;
-
         while(data.mInput.poll(event)){
             if (!event.isNoteOff() && !event.isNoteOn())
                 continue;    
             data.state.update(event);
-            InvalidateRect(window, nullptr, FALSE);
         }
 
-        TranslateMessage(&message);
-        DispatchMessageW(&message);
+        if (!data.minimized){
+            HRESULT result = data.renderer.draw(data.state, data.channel);
+            if (FAILED(result)){
+                data.mInput.stop();
+                std::cerr << "Failed to draw a frame.\n";
+
+                return 1;
+            }
+        }
+        else MsgWaitForMultipleObjects(0, nullptr, FALSE, 100, QS_ALLINPUT);
     }
 
+    data.mInput.stop();
     if (data.mInput.callbackError()) {
         std::cerr << "Error while receiving MIDI messages.\n";
         return 1;
     }
-    data.mInput.stop();
-        
-    return result == -1 ? 1 : static_cast<int>(message.wParam);
+    return static_cast<int>(message.wParam);
 }
