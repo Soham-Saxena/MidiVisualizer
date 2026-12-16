@@ -20,11 +20,10 @@ struct KeyboardState{
             return;
         }
 
-        unsigned channel = message.status & 0x0F;
         if (message.isNoteOff())
-            pressed[channel][message.note] = false;
+            pressed[message.channel()][message.note] = false;
         else if (message.isNoteOn()){
-            pressed[channel][message.note] = true;
+            pressed[message.channel()][message.note] = true;
         }
     }
 };

@@ -12,6 +12,7 @@
                 "Renderer.cpp",
                 "KeyboardLayout.cpp",
                 "Note.cpp",
+                "NoteHistory.cpp",
                 "-o",
                 "${fileDirname}\\${fileBasenameNoExtension}.exe",
                 "-lwinmm",
