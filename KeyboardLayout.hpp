@@ -45,7 +45,13 @@ class KeyboardLayout{
          * @param midiKey The midiKey whos rectangle is to be calculated.
          * @param size The renderers size.
          */
-        Rect keyRect(unsigned midiKey, Rect size) const;
+        Rect keyRect(unsigned midiKey, const Rect& size) const;
+        /**
+         * Returns the area above the keyboard for renderer to draw on.
+         * 
+         * @param size The renderers size.
+         */
+        Rect areaAboveKeyboard(const Rect& size) const;
     private:
         unsigned firstMidiNote_;
         unsigned keyCount_;
@@ -65,5 +71,6 @@ class KeyboardLayout{
             unsigned lastMidiNote = this->lastMidiNote();
             return whiteKeyCount(lastMidiNote) + (this->isWhiteKey(lastMidiNote) ? 1 : 0);
         }
+        float keyboardTop(const Rect& size) const;
         static constexpr std::array<int8_t, 13> whiteKeys_ = {0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6, 7};
 };
