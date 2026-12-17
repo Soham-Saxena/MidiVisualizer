@@ -25,6 +25,10 @@ class NoteHistory{
             return notes_;
         }
         bool isHeld(unsigned channel, unsigned key) const;
+
+        void setNoteLifetime(Clock::duration newTime){
+            noteLifetime_ = newTime;
+        }
     private:
         std::vector<Note> notes_;
         std::array<std::array<bool, 128>, 16> pressed_{};

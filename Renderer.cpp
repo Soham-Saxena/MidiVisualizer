@@ -1,6 +1,7 @@
 #include <iostream>
 #include "Renderer.hpp"
 #include "Rect.hpp"
+#include <chrono>
 
 namespace{
     //Conversion functions
@@ -12,7 +13,13 @@ namespace{
         return D2D1::RectF(rect.left, rect.top, rect.right, rect.bottom);
     }
     constexpr auto borderColor = D2D1::ColorF::Black;
-    constexpr auto backgroundColor = D2D1::ColorF::White;
+    constexpr auto backgroundColor = D2D1::ColorF::Black;
+}
+
+Clock::duration Renderer::visibleDuration() const{
+    return std::chrono::duration_cast<Clock::duration>(std::chrono::duration<float>(
+        keyboardLayout_.areaAboveKeyboard(toRect(target_->GetSize())).getHeight() / pixelsPerSecond_ 
+    ));
 }
 
 ID2D1SolidColorBrush*& Renderer::brush(Renderer::Brushes b){
@@ -55,13 +62,40 @@ bool Renderer::initialize(HWND window){
         &(brush(Brushes::Border))
     );
     if (FAILED(result)){
-        std::cerr << "Failed to create black brush.";
+        std::cerr << "Failed to create black brush.\n";
+        return false;
+    }
+
+    result = target_->CreateSolidColorBrush(
+        whiteColor_,
+        &(brush(Brushes::WhiteFill))
+    );
+    if (FAILED(result)){
+        std::cerr << "Failed to create white brush.\n";
         return false;
     }
 
     result = target_->CreateSolidColorBrush(
         pressedColor_,
         &(brush(Brushes::PressFill))
+    );
+    if (FAILED(result)){
+        std::cerr << "Failed to create press fill brush.\n";
+        return false;
+    }
+
+    result = target_->CreateSolidColorBrush(
+        whiteBarColor_,
+        &(brush(Brushes::WhiteBar))
+    );
+    if (FAILED(result)){
+        std::cerr << "Failed to create white bar brush.\n";
+        return false;
+    }
+
+    result = target_->CreateSolidColorBrush(
+        blackBarColor_,
+        &(brush(Brushes::BlackBar))
     );
     return SUCCEEDED(result);
 }
@@ -75,10 +109,10 @@ void Renderer::resize(UINT width, UINT height){
 
 HRESULT Renderer::draw(unsigned channel){
     NoteHistory temp{};
-    return this->draw(temp, channel);
+    return this->draw(temp, Clock::now(), channel);
 }
 
-HRESULT Renderer::draw(const NoteHistory& history, unsigned channel){
+HRESULT Renderer::draw(const NoteHistory& history, Clock::time_point now, unsigned channel){
     target_->BeginDraw();
     target_->Clear(D2D1::ColorF(backgroundColor));
 
@@ -100,6 +134,11 @@ HRESULT Renderer::draw(const NoteHistory& history, unsigned channel){
                 rect,
                 brush(Brushes::Border)
             );
+        else
+            target_->FillRectangle(
+                rect,
+                brush(Brushes::WhiteFill)
+            );
 
         if(pressed || isWhite)
             target_->DrawRectangle(
@@ -108,6 +147,40 @@ HRESULT Renderer::draw(const NoteHistory& history, unsigned channel){
                 strokeWidth_
             );
     };
+    Rect drawArea = keyboardLayout_.areaAboveKeyboard(r_size);
+    auto drawBar = [&](const Note& note){
+        Rect noteBar = keyboardLayout_.keyRect(note.key, r_size);
+
+        auto getY = [&](Clock::time_point t){
+            return (drawArea.bottom - std::chrono::duration<float>(now - t).count() * pixelsPerSecond_);
+        };
+        noteBar.bottom = getY(note.endTime.value_or(now));
+        noteBar.top = getY(note.startTime);
+
+        if (keyboardLayout_.isWhiteKey(note.key))
+            target_->FillRectangle(
+                toD2D1Rect(noteBar),
+                brush(Brushes::WhiteBar)
+            );
+        else
+            target_->FillRectangle(
+                toD2D1Rect(noteBar),
+                brush(Brushes::BlackBar)
+            );
+    };
+    auto isDrawable = [&](const Note& note){
+        return (
+            (note.channel == channel) &&
+            keyboardLayout_.contains(note.key)
+        );
+    };
+
+    for(const auto& note : history.notes())
+        if (isDrawable(note) && this->keyboardLayout_.isWhiteKey(note.key))
+            drawBar(note);
+    for(const auto& note : history.notes())
+        if (isDrawable(note) && !this->keyboardLayout_.isWhiteKey(note.key))
+            drawBar(note);
 
     const unsigned first = this->keyboardLayout_.getFirstNote();
     const unsigned last = this->keyboardLayout_.lastMidiNote();
@@ -122,7 +195,6 @@ HRESULT Renderer::draw(const NoteHistory& history, unsigned channel){
 
     return target_->EndDraw();
 }
-
 
 Renderer::~Renderer(){
     for (auto brush : this->brushes_){

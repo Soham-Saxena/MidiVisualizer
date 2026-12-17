@@ -10,10 +10,12 @@ class Renderer{
         Renderer() = default;
         explicit Renderer(
             float strokeWidth,
-            D2D1::ColorF pressedColor
+            D2D1::ColorF pressedColor,
+            float pixelsPerSecond
         ) : 
             pressedColor_(pressedColor),
-            strokeWidth_(strokeWidth)
+            strokeWidth_(strokeWidth),
+            pixelsPerSecond_(pixelsPerSecond)
         {}
 
         Renderer(const Renderer&) = delete;
@@ -43,21 +45,31 @@ class Renderer{
          * @param history The observed @ref NoteHistory to draw.
          * @param channel The `MIDI` channel to observe.
          */
-        HRESULT draw(const NoteHistory& history, unsigned channel = 0);
+        HRESULT draw(const NoteHistory& history, Clock::time_point now, unsigned channel = 0);
+        //Returns total duration of visibility of a note bar on the renderer.
+        Clock::duration visibleDuration() const;
+
 
         ~Renderer();
     private:
         ID2D1Factory* factory_ = nullptr; 
         ID2D1HwndRenderTarget* target_ = nullptr;
-        D2D1::ColorF pressedColor_{0x15867b};
+        D2D1::ColorF pressedColor_{0x15867B};
+        D2D1::ColorF whiteColor_{0xFFFFFF};
+        D2D1::ColorF whiteBarColor_{0x199E91};
+        D2D1::ColorF blackBarColor_{0x0A403A};
         KeyboardLayout keyboardLayout_{}; 
         const float strokeWidth_ = 2.0f;
 
         enum class Brushes{
             Border,
             PressFill,
+            WhiteFill,
+            WhiteBar,
+            BlackBar,
             Count
         };
         std::array<ID2D1SolidColorBrush*, static_cast<std::size_t>(Brushes::Count)> brushes_{};
         ID2D1SolidColorBrush*& brush(Renderer::Brushes b);
+        float pixelsPerSecond_ = 200;
 };

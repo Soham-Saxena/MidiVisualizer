@@ -1,5 +1,6 @@
 #include <iostream>
 #include <windows.h>
+#include <chrono>
 
 #include "MidiInput.hpp"
 #include "Renderer.hpp"
@@ -10,10 +11,18 @@ struct AppData{
     Renderer renderer;
     MidiInput mInput;
     NoteHistory noteHistory;
+    const Clock::duration bufferTime = std::chrono::milliseconds(500);
 
     unsigned channel = 0;
     bool minimized = false;
 };
+namespace{
+    void updateNoteLifetime(AppData& data){
+        data.noteHistory.setNoteLifetime(
+            data.renderer.visibleDuration() + data.bufferTime
+        );
+    }
+}
 
 LRESULT CALLBACK windowProc(
     HWND window, UINT message, WPARAM wParam, LPARAM lParam
@@ -31,8 +40,10 @@ LRESULT CALLBACK windowProc(
         );
 
         if (data){
-            if (wParam != SIZE_MINIMIZED)
+            if (wParam != SIZE_MINIMIZED){
                 data->renderer.resize(LOWORD(lParam), HIWORD(lParam));
+                updateNoteLifetime(*data);
+            }
         
             data->minimized = (wParam == SIZE_MINIMIZED);
         }
@@ -63,7 +74,6 @@ void printNoteEvent(const MidiMessage& event){
 
 int main(){
     AppData data{};
-
     if(!data.mInput.start(0, true)) return 1;
 
     HINSTANCE instance = GetModuleHandleW(nullptr);
@@ -128,10 +138,11 @@ int main(){
                 continue;    
             data.noteHistory.update(event);
         }
-        data.noteHistory.prune(Clock::now());
+        Clock::time_point now = Clock::now();
+        data.noteHistory.prune(now);
 
         if (!data.minimized){
-            HRESULT result = data.renderer.draw(data.noteHistory, data.channel);
+            HRESULT result = data.renderer.draw(data.noteHistory, now, data.channel);
             if (FAILED(result)){
                 data.mInput.stop();
                 std::cerr << "Failed to draw a frame.\n";
