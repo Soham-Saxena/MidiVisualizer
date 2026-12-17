@@ -73,12 +73,12 @@ void Renderer::resize(UINT width, UINT height){
     }
 }
 
-HRESULT Renderer::draw(int channel){
-    KeyboardState temp{};
+HRESULT Renderer::draw(unsigned channel){
+    NoteHistory temp{};
     return this->draw(temp, channel);
 }
 
-HRESULT Renderer::draw(const KeyboardState& state, int channel){
+HRESULT Renderer::draw(const NoteHistory& history, unsigned channel){
     target_->BeginDraw();
     target_->Clear(D2D1::ColorF(backgroundColor));
 
@@ -88,7 +88,7 @@ HRESULT Renderer::draw(const KeyboardState& state, int channel){
 
     auto drawKey = [&](unsigned midiKey){
         D2D1_RECT_F rect = toD2D1Rect(keyboardLayout_.keyRect(midiKey, r_size));
-        const bool pressed = state.pressed.at(channel).at(midiKey);
+        const bool pressed = history.isHeld(channel, midiKey);
         const bool isWhite = keyboardLayout_.isWhiteKey(midiKey);
         if (pressed)
             target_->FillRectangle(

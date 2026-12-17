@@ -2,7 +2,7 @@
 #include <d2d1.h>
 #include <windows.h>
 #include "KeyboardLayout.hpp"
-#include "KeyboardState.hpp"
+#include "NoteHistory.hpp"
 #include <array>
 
 class Renderer{
@@ -36,14 +36,14 @@ class Renderer{
         /**
          * Draws a default keyboard (no state checking).
          */
-        HRESULT draw(int channel = 0);
+        HRESULT draw(unsigned channel = 0);
         /**
          * Draws the keyboard based on provided state and channel.
          * 
-         * @param state The observed @ref KeyboardState to draw.
+         * @param history The observed @ref NoteHistory to draw.
          * @param channel The `MIDI` channel to observe.
          */
-        HRESULT draw(const KeyboardState& state, int channel = 0);
+        HRESULT draw(const NoteHistory& history, unsigned channel = 0);
 
         ~Renderer();
     private:

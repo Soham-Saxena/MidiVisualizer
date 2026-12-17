@@ -1,9 +1,11 @@
 #pragma once
 
 #include <vector>
+#include <array>
 
 #include "Note.hpp"
 #include "MidiMessage.hpp"
+#include "Clock.hpp"
 
 class NoteHistory{
     public:
@@ -25,5 +27,6 @@ class NoteHistory{
         bool isHeld(unsigned channel, unsigned key) const;
     private:
         std::vector<Note> notes_;
+        std::array<std::array<bool, 128>, 16> pressed_{};
         Clock::duration noteLifetime_{std::chrono::milliseconds(5000)};
 };

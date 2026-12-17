@@ -3,13 +3,15 @@
 
 #include "MidiInput.hpp"
 #include "Renderer.hpp"
-#include "KeyboardState.hpp"
+#include "NoteHistory.hpp"
+#include "Clock.hpp"
 
 struct AppData{
     Renderer renderer;
     MidiInput mInput;
-    KeyboardState state;
-    int channel = 0;
+    NoteHistory noteHistory;
+
+    unsigned channel = 0;
     bool minimized = false;
 };
 
@@ -57,14 +59,6 @@ void printNoteEvent(const MidiMessage& event){
                     << "\nVelocity Value: " << event.velocity
                     << "\n\n";
     }
-}
-
-void printKeyboardState(const KeyboardState& state){
-    for(int i = 0; i < 16; i++)
-        for(int j = 0; j < 128; j++)
-            if (state.pressed[i][j])
-                std::cout << "Channel: " << i << " Key Pressed: "  << j << " | ";
-    std::cout << "\n";
 }
 
 int main(){
@@ -132,11 +126,12 @@ int main(){
         while(data.mInput.poll(event)){
             if (!event.isNoteOff() && !event.isNoteOn())
                 continue;    
-            data.state.update(event);
+            data.noteHistory.update(event);
         }
+        data.noteHistory.prune(Clock::now());
 
         if (!data.minimized){
-            HRESULT result = data.renderer.draw(data.state, data.channel);
+            HRESULT result = data.renderer.draw(data.noteHistory, data.channel);
             if (FAILED(result)){
                 data.mInput.stop();
                 std::cerr << "Failed to draw a frame.\n";

@@ -34,11 +34,15 @@ void NoteHistory::update(const MidiMessage& msg){
             it->endTime = msg.msgTimestamp;
         newNote.startTime = msg.msgTimestamp;
         notes_.push_back(newNote);
+
+        pressed_.at(msg.channel()).at(msg.note) = true;
     }
     else if (msg.isNoteOff()){
         if (it != notes_.rend()){
             it->endTime = msg.msgTimestamp;
         }
+
+        pressed_.at(msg.channel()).at(msg.note) = false;
     }  
 }
 void NoteHistory::prune(const Clock::time_point now){
@@ -48,7 +52,7 @@ void NoteHistory::prune(const Clock::time_point now){
 }
 
 bool NoteHistory::isHeld(unsigned channel, unsigned key) const{
-    return std::ranges::any_of(notes_ | std::views::reverse, isActiveNote(channel, key));
+    return pressed_.at(channel).at(key);
 }
 
 
