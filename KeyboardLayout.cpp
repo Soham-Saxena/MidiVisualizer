@@ -9,11 +9,9 @@ float KeyboardLayout::keyboardTop(const Rect& size) const{
 }
 
 Rect KeyboardLayout::keyRect(unsigned midiKey, const Rect& size) const{
-    if (midiKey < this->firstMidiNote_)
-        throw std::invalid_argument("Provided midi key cannot be lesser than first midi key of the layout");
-    if (midiKey > this->lastMidiNote())
-        throw std::invalid_argument("Provided midi key cannot be greater than the last midi key of the layout");
-    
+    if (!contains(midiKey))
+        throw std::out_of_range("Provided key is outside the range of the keyboard layout.");
+
     Rect rect{};
     
     const bool whiteKey = this->isWhiteKey(midiKey);

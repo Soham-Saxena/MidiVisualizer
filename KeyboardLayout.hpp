@@ -38,6 +38,10 @@ class KeyboardLayout{
         static bool isWhiteKey(unsigned midiKey){
             return (whiteKeys_.at((midiKey % 12) + 1) - whiteKeys_.at(midiKey % 12) != 0);
         }
+        //Returns whether provided midiKey is in range of the keyboard layout.
+        bool contains(unsigned midiKey) const{
+            return (firstMidiNote_ <= midiKey) && (midiKey <= lastMidiNote());
+        }
 
         /**
          * Returns the rectangular dimensions of specified key based on renderer size.
