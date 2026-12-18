@@ -22,7 +22,8 @@
                 "-std=c++20",
                 "-Wextra",
                 "-DUNICODE",
-                "-D_UNICODE"
+                "-D_UNICODE",
+                "-DNOMINMAX"
             ],
             "options": {
                 "cwd": "${fileDirname}"
