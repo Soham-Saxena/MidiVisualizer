@@ -58,10 +58,15 @@ class Renderer{
         D2D1::ColorF whiteColor_{0xFFFFFF};
         D2D1::ColorF whiteBarColor_{0x199E91};
         D2D1::ColorF blackBarColor_{0x0A403A};
+        D2D1::ColorF backgroundColor_ = D2D1::ColorF::Black;
         KeyboardLayout keyboardLayout_{}; 
         const float strokeWidth_ = 2.0f;
+        float whiteRoundedRadius_ = 9.0f;
+        float blackRoundedRadius_ = 5.0f;
+        float gapWidth_ = 5.0f;
 
         enum class Brushes{
+            Background,
             Border,
             PressFill,
             WhiteFill,

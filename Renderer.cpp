@@ -2,6 +2,7 @@
 #include "Renderer.hpp"
 #include "Rect.hpp"
 #include <chrono>
+#include <algorithm>
 
 namespace{
     //Conversion functions
@@ -12,8 +13,11 @@ namespace{
     D2D1_RECT_F toD2D1Rect(Rect rect){
         return D2D1::RectF(rect.left, rect.top, rect.right, rect.bottom);
     }
+    D2D1_ROUNDED_RECT toD2D1RoundedRect(Rect rect, float radius){
+        radius = std::min({radius, rect.getWidth()/2, rect.getHeight()/2});
+        return D2D1::RoundedRect(toD2D1Rect(rect), radius, radius);
+    }
     constexpr auto borderColor = D2D1::ColorF::Black;
-    constexpr auto backgroundColor = D2D1::ColorF::Black;
 }
 
 Clock::duration Renderer::visibleDuration() const{
@@ -97,6 +101,15 @@ bool Renderer::initialize(HWND window){
         blackBarColor_,
         &(brush(Brushes::BlackBar))
     );
+    if (FAILED(result)){
+        std::cerr << "Failed to create black bar brush.\n";
+        return false;
+    }
+
+    result = target_->CreateSolidColorBrush(
+        backgroundColor_,
+        &(brush(Brushes::Background))
+    );
     return SUCCEEDED(result);
 }
 
@@ -114,7 +127,7 @@ HRESULT Renderer::draw(unsigned channel){
 
 HRESULT Renderer::draw(const NoteHistory& history, Clock::time_point now, unsigned channel){
     target_->BeginDraw();
-    target_->Clear(D2D1::ColorF(backgroundColor));
+    target_->Clear(backgroundColor_);
 
     D2D1_SIZE_F size = target_->GetSize();
 
@@ -151,22 +164,41 @@ HRESULT Renderer::draw(const NoteHistory& history, Clock::time_point now, unsign
     auto drawBar = [&](const Note& note){
         Rect noteBar = keyboardLayout_.keyRect(note.key, r_size);
 
+        const bool isWhite = keyboardLayout_.isWhiteKey(note.key);
+        float radius = std::min({
+            (isWhite) ? whiteRoundedRadius_ : blackRoundedRadius_,
+            noteBar.getWidth()/2
+        });
         auto getY = [&](Clock::time_point t){
             return (drawArea.bottom - std::chrono::duration<float>(now - t).count() * pixelsPerSecond_);
         };
-        noteBar.bottom = getY(note.endTime.value_or(now));
+        if (note.endTime) //no longer pressed
+            noteBar.bottom = getY(note.endTime.value());
+        else //pressed
+            noteBar.bottom = getY(now) + radius;
         noteBar.top = getY(note.startTime);
 
-        if (keyboardLayout_.isWhiteKey(note.key))
-            target_->FillRectangle(
-                toD2D1Rect(noteBar),
+        radius = std::min({
+            radius,
+            noteBar.getHeight()/2
+        });
+
+        if (isWhite)
+            target_->FillRoundedRectangle(
+                toD2D1RoundedRect(noteBar, radius),
                 brush(Brushes::WhiteBar)
             );
-        else
-            target_->FillRectangle(
-                toD2D1Rect(noteBar),
+        else{
+            target_->DrawRoundedRectangle(
+                toD2D1RoundedRect(noteBar, radius),
+                brush(Brushes::Background),
+                gapWidth_ * 2
+            );
+            target_->FillRoundedRectangle(
+                toD2D1RoundedRect(noteBar, radius),
                 brush(Brushes::BlackBar)
             );
+        }
     };
     auto isDrawable = [&](const Note& note){
         return (
