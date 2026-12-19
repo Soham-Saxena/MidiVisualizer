@@ -5,11 +5,20 @@
 #include "MidiInput.hpp"
 #include "Renderer.hpp"
 #include "NoteHistory.hpp"
+#include "TypingInput.hpp"
 #include "Clock.hpp"
+
+enum class Mode{
+    Typing,
+    MIDIDevice
+};
+
+const Mode mode = Mode::Typing;
 
 struct AppData{
     Renderer renderer;
     MidiInput mInput;
+    TypingInput tInput;
     NoteHistory noteHistory;
     const Clock::duration bufferTime = std::chrono::milliseconds(500);
 
@@ -21,6 +30,20 @@ namespace{
         data.noteHistory.setNoteLifetime(
             data.renderer.visibleDuration() + data.bufferTime
         );
+    }
+
+    bool pollMessage(MidiMessage& msg, AppData& data){
+        if (mode == Mode::MIDIDevice){
+            return data.mInput.poll(msg);
+        }
+        else if (mode == Mode::Typing){
+            return data.tInput.poll(msg);
+        }
+        else return false;
+    }
+
+    AppData* lookUpData(HWND window){
+        return reinterpret_cast<AppData*>(GetWindowLongPtrW(window, GWLP_USERDATA));
     }
 }
 
@@ -35,11 +58,7 @@ LRESULT CALLBACK windowProc(
         return 0;
     }
     if (message == WM_SIZE){
-        auto* data = reinterpret_cast<AppData*>(
-            GetWindowLongPtrW(window, GWLP_USERDATA)
-        );
-
-        if (data){
+        if (auto* data = lookUpData(window)){
             if (wParam != SIZE_MINIMIZED){
                 data->renderer.resize(LOWORD(lParam), HIWORD(lParam));
                 updateNoteLifetime(*data);
@@ -47,6 +66,39 @@ LRESULT CALLBACK windowProc(
         
             data->minimized = (wParam == SIZE_MINIMIZED);
         }
+
+        return 0;
+    }
+    if (message == WM_KEYDOWN && mode == Mode::Typing){
+        if (auto* data = lookUpData(window)){
+            bool wasAlreadyDown = (lParam & (1 << 30)) != 0;
+            if (wParam == VK_LEFT){
+                if (!wasAlreadyDown) data->tInput.offsetDown();
+            }
+            else if (wParam == VK_RIGHT){
+                if (!wasAlreadyDown) data->tInput.offsetUp();
+            }
+            else if (wParam == VK_UP){
+                if (!wasAlreadyDown) data->tInput.octaveUp();
+            }
+            else if (wParam == VK_DOWN){
+                if (!wasAlreadyDown) data->tInput.octaveDown();
+            }
+            else
+                data->tInput.keyDown(static_cast<char>(wParam), Clock::now());
+        }
+
+        return 0;
+    }
+    if (message == WM_KEYUP && mode == Mode::Typing){
+        if (auto* data = lookUpData(window)) 
+            data->tInput.keyUp(static_cast<char>(wParam), Clock::now());
+
+        return 0;
+    }
+    if (message == WM_KILLFOCUS && mode == Mode::Typing){
+        if (auto* data = lookUpData(window)) 
+            data->tInput.releaseAll(Clock::now());
 
         return 0;
     }
@@ -74,7 +126,8 @@ void printNoteEvent(const MidiMessage& event){
 
 int main(){
     AppData data{};
-    if(!data.mInput.start(0, true)) return 1;
+    if (mode == Mode::MIDIDevice)
+        if(!data.mInput.start(0, true)) return 1;
 
     HINSTANCE instance = GetModuleHandleW(nullptr);
     const wchar_t className[] = L"MidiWindow";
@@ -133,7 +186,7 @@ int main(){
         if(!running) break;
 
         MidiMessage event;
-        while(data.mInput.poll(event)){
+        while(pollMessage(event, data)){
             if (!event.isNoteOff() && !event.isNoteOn())
                 continue;    
             data.noteHistory.update(event);
@@ -153,10 +206,13 @@ int main(){
         else MsgWaitForMultipleObjects(0, nullptr, FALSE, 100, QS_ALLINPUT);
     }
 
+    if (mode == Mode::MIDIDevice){
     data.mInput.stop();
-    if (data.mInput.callbackError()) {
-        std::cerr << "Error while receiving MIDI messages.\n";
-        return 1;
+        if (data.mInput.callbackError()) {
+            std::cerr << "Error while receiving MIDI messages.\n";
+            return 1;
+        }
     }
+
     return static_cast<int>(message.wParam);
 }
