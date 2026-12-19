@@ -85,7 +85,7 @@ void CALLBACK MidiInput::onMidi(
 
 void MidiInput::handleMessage(DWORD_PTR data){
     MidiMessage event = decodeMidi(data);
-    event.msgTimestamp = Clock::now();
+    event.timestamp = Clock::now();
 
     std::lock_guard<std::mutex> lock(messageMutex_);
     if(messages_.size() >= this->queueLimit){

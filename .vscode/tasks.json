@@ -13,6 +13,7 @@
                 "KeyboardLayout.cpp",
                 "Note.cpp",
                 "NoteHistory.cpp",
+                "TypingInput.cpp",
                 "-o",
                 "${fileDirname}\\${fileBasenameNoExtension}.exe",
                 "-lwinmm",

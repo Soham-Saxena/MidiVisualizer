@@ -17,5 +17,5 @@ struct MidiMessage{
     unsigned channel() const{
         return status & 0x0F;
     }
-    Clock::time_point msgTimestamp{};
+    Clock::time_point timestamp{};
 };

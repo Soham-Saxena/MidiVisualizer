@@ -31,15 +31,15 @@ void NoteHistory::update(const MidiMessage& msg){
     );
     if (msg.isNoteOn()){
         if (it != notes_.rend())
-            it->endTime = msg.msgTimestamp;
-        newNote.startTime = msg.msgTimestamp;
+            it->endTime = msg.timestamp;
+        newNote.startTime = msg.timestamp;
         notes_.push_back(newNote);
 
         pressed_.at(msg.channel()).at(msg.note) = true;
     }
     else if (msg.isNoteOff()){
         if (it != notes_.rend()){
-            it->endTime = msg.msgTimestamp;
+            it->endTime = msg.timestamp;
         }
 
         pressed_.at(msg.channel()).at(msg.note) = false;
