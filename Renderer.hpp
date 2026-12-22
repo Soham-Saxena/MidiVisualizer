@@ -1,9 +1,12 @@
 #pragma once
+
 #include <d2d1.h>
+#include <array>
 #include <windows.h>
+#include <wrl/client.h>
+
 #include "KeyboardLayout.hpp"
 #include "NoteHistory.hpp"
-#include <array>
 
 class Renderer{
     public:
@@ -48,12 +51,9 @@ class Renderer{
         HRESULT draw(const NoteHistory& history, Clock::time_point now, unsigned channel = 0);
         //Returns total duration of visibility of a note bar on the renderer.
         Clock::duration visibleDuration() const;
-
-
-        ~Renderer();
     private:
-        ID2D1Factory* factory_ = nullptr; 
-        ID2D1HwndRenderTarget* target_ = nullptr;
+        Microsoft::WRL::ComPtr<ID2D1Factory> factory_; 
+        Microsoft::WRL::ComPtr<ID2D1HwndRenderTarget> target_;
         D2D1::ColorF pressedColor_{0x15867B};
         D2D1::ColorF whiteColor_{0xFFFFFF};
         D2D1::ColorF whiteBarColor_{0x199E91};
@@ -74,7 +74,14 @@ class Renderer{
             BlackBar,
             Count
         };
-        std::array<ID2D1SolidColorBrush*, static_cast<std::size_t>(Brushes::Count)> brushes_{};
-        ID2D1SolidColorBrush*& brush(Renderer::Brushes b);
+        std::array<
+            Microsoft::WRL::ComPtr<ID2D1SolidColorBrush>, 
+            static_cast<std::size_t>(Brushes::Count)
+        > brushes_{};
+        std::array<
+            int,
+            static_cast<std::size_t>(Brushes::Count)
+        > colors_{};
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush>& brush(Renderer::Brushes b);
         float pixelsPerSecond_ = 200;
 };

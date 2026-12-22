@@ -4,6 +4,8 @@
 #include <chrono>
 #include <algorithm>
 
+using Microsoft::WRL::ComPtr;
+
 namespace{
     //Conversion functions
     Rect toRect(D2D1_SIZE_F d_size){
@@ -26,14 +28,14 @@ Clock::duration Renderer::visibleDuration() const{
     ));
 }
 
-ID2D1SolidColorBrush*& Renderer::brush(Renderer::Brushes b){
+ComPtr<ID2D1SolidColorBrush>& Renderer::brush(Renderer::Brushes b){
     return brushes_.at(static_cast<size_t>(b));
 }
 
 bool Renderer::initialize(HWND window){
     HRESULT result = D2D1CreateFactory(
         D2D1_FACTORY_TYPE_SINGLE_THREADED,
-        &factory_
+        factory_.GetAddressOf()
     );
     if (FAILED(result)){
         std::cerr << "Failed to create D2D1 factory.\n";
@@ -54,7 +56,7 @@ bool Renderer::initialize(HWND window){
     result = factory_->CreateHwndRenderTarget(
         D2D1::RenderTargetProperties(),
         D2D1::HwndRenderTargetProperties(window, size),
-        &target_
+        target_.GetAddressOf()
     );
     if (FAILED(result)){
         std::cerr << "Failed to create render target.";
@@ -63,7 +65,7 @@ bool Renderer::initialize(HWND window){
 
     result = target_->CreateSolidColorBrush(
         D2D1::ColorF(borderColor),
-        &(brush(Brushes::Border))
+        brush(Brushes::Border).GetAddressOf()
     );
     if (FAILED(result)){
         std::cerr << "Failed to create black brush.\n";
@@ -72,7 +74,7 @@ bool Renderer::initialize(HWND window){
 
     result = target_->CreateSolidColorBrush(
         whiteColor_,
-        &(brush(Brushes::WhiteFill))
+        brush(Brushes::WhiteFill).GetAddressOf()
     );
     if (FAILED(result)){
         std::cerr << "Failed to create white brush.\n";
@@ -81,7 +83,7 @@ bool Renderer::initialize(HWND window){
 
     result = target_->CreateSolidColorBrush(
         pressedColor_,
-        &(brush(Brushes::PressFill))
+        brush(Brushes::PressFill).GetAddressOf()
     );
     if (FAILED(result)){
         std::cerr << "Failed to create press fill brush.\n";
@@ -90,7 +92,7 @@ bool Renderer::initialize(HWND window){
 
     result = target_->CreateSolidColorBrush(
         whiteBarColor_,
-        &(brush(Brushes::WhiteBar))
+        brush(Brushes::WhiteBar).GetAddressOf()
     );
     if (FAILED(result)){
         std::cerr << "Failed to create white bar brush.\n";
@@ -99,7 +101,7 @@ bool Renderer::initialize(HWND window){
 
     result = target_->CreateSolidColorBrush(
         blackBarColor_,
-        &(brush(Brushes::BlackBar))
+        brush(Brushes::BlackBar).GetAddressOf()
     );
     if (FAILED(result)){
         std::cerr << "Failed to create black bar brush.\n";
@@ -108,7 +110,7 @@ bool Renderer::initialize(HWND window){
 
     result = target_->CreateSolidColorBrush(
         backgroundColor_,
-        &(brush(Brushes::Background))
+        brush(Brushes::Background).GetAddressOf()
     );
     return SUCCEEDED(result);
 }
@@ -140,23 +142,23 @@ HRESULT Renderer::draw(const NoteHistory& history, Clock::time_point now, unsign
         if (pressed)
             target_->FillRectangle(
                 rect,
-                brush(Brushes::PressFill)
+                brush(Brushes::PressFill).Get()
             );
         else if (!isWhite)
             target_->FillRectangle(
                 rect,
-                brush(Brushes::Border)
+                brush(Brushes::Border).Get()
             );
         else
             target_->FillRectangle(
                 rect,
-                brush(Brushes::WhiteFill)
+                brush(Brushes::WhiteFill).Get()
             );
 
         if(pressed || isWhite)
             target_->DrawRectangle(
                 rect,
-                brush(Brushes::Border),
+                brush(Brushes::Border).Get(),
                 strokeWidth_
             );
     };
@@ -186,17 +188,17 @@ HRESULT Renderer::draw(const NoteHistory& history, Clock::time_point now, unsign
         if (isWhite)
             target_->FillRoundedRectangle(
                 toD2D1RoundedRect(noteBar, radius),
-                brush(Brushes::WhiteBar)
+                brush(Brushes::WhiteBar).Get()
             );
         else{
             target_->DrawRoundedRectangle(
                 toD2D1RoundedRect(noteBar, radius),
-                brush(Brushes::Background),
+                brush(Brushes::Background).Get(),
                 gapWidth_ * 2
             );
             target_->FillRoundedRectangle(
                 toD2D1RoundedRect(noteBar, radius),
-                brush(Brushes::BlackBar)
+                brush(Brushes::BlackBar).Get()
             );
         }
     };
@@ -227,15 +229,3 @@ HRESULT Renderer::draw(const NoteHistory& history, Clock::time_point now, unsign
 
     return target_->EndDraw();
 }
-
-Renderer::~Renderer(){
-    for (auto brush : this->brushes_){
-        if (brush)
-            brush->Release();
-    }
-    if (target_)
-        target_->Release();
-    if (factory_)
-        factory_->Release();
-}
-
