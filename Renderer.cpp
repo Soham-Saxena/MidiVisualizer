@@ -1,8 +1,12 @@
-#include <iostream>
 #include "Renderer.hpp"
-#include "Rect.hpp"
+
+#include <iostream>
 #include <chrono>
 #include <algorithm>
+#include <string_view>
+
+#include "Rect.hpp"
+
 
 using Microsoft::WRL::ComPtr;
 
@@ -19,7 +23,19 @@ namespace{
         radius = std::min({radius, rect.getWidth()/2, rect.getHeight()/2});
         return D2D1::RoundedRect(toD2D1Rect(rect), radius, radius);
     }
-    constexpr auto borderColor = D2D1::ColorF::Black;
+
+    std::string_view toString(Renderer::Brushes brush){
+        switch(brush){
+            case Renderer::Brushes::Background: return "Background";
+            case Renderer::Brushes::BlackBar: return "Black Bar";
+            case Renderer::Brushes::Border: return "Border";
+            case Renderer::Brushes::PressFill: return "Pressed Key";
+            case Renderer::Brushes::WhiteBar: return "White Bar";
+            case Renderer::Brushes::WhiteFill: return "White Fill";
+            case Renderer::Brushes::Count: break;
+        }
+        return "Unknown";
+    }
 }
 
 Clock::duration Renderer::visibleDuration() const{
@@ -31,6 +47,11 @@ Clock::duration Renderer::visibleDuration() const{
 ComPtr<ID2D1SolidColorBrush>& Renderer::brush(Renderer::Brushes b){
     return brushes_.at(static_cast<size_t>(b));
 }
+
+D2D1::ColorF Renderer::color(Renderer::Brushes b){
+    return colors_.at(static_cast<size_t>(b));
+}
+
 
 bool Renderer::initialize(HWND window){
     HRESULT result = D2D1CreateFactory(
@@ -62,57 +83,13 @@ bool Renderer::initialize(HWND window){
         std::cerr << "Failed to create render target.";
         return false;
     }
-
-    result = target_->CreateSolidColorBrush(
-        D2D1::ColorF(borderColor),
-        brush(Brushes::Border).GetAddressOf()
-    );
-    if (FAILED(result)){
-        std::cerr << "Failed to create black brush.\n";
-        return false;
+    bool success = true;
+    for (size_t i = 0; i < static_cast<size_t>(Brushes::Count); ++i){
+        auto brush = static_cast<Brushes>(i);
+        success = createBrush(brush);
+        if (!success) return false;
     }
-
-    result = target_->CreateSolidColorBrush(
-        whiteColor_,
-        brush(Brushes::WhiteFill).GetAddressOf()
-    );
-    if (FAILED(result)){
-        std::cerr << "Failed to create white brush.\n";
-        return false;
-    }
-
-    result = target_->CreateSolidColorBrush(
-        pressedColor_,
-        brush(Brushes::PressFill).GetAddressOf()
-    );
-    if (FAILED(result)){
-        std::cerr << "Failed to create press fill brush.\n";
-        return false;
-    }
-
-    result = target_->CreateSolidColorBrush(
-        whiteBarColor_,
-        brush(Brushes::WhiteBar).GetAddressOf()
-    );
-    if (FAILED(result)){
-        std::cerr << "Failed to create white bar brush.\n";
-        return false;
-    }
-
-    result = target_->CreateSolidColorBrush(
-        blackBarColor_,
-        brush(Brushes::BlackBar).GetAddressOf()
-    );
-    if (FAILED(result)){
-        std::cerr << "Failed to create black bar brush.\n";
-        return false;
-    }
-
-    result = target_->CreateSolidColorBrush(
-        backgroundColor_,
-        brush(Brushes::Background).GetAddressOf()
-    );
-    return SUCCEEDED(result);
+    return success;
 }
 
 
@@ -129,7 +106,7 @@ HRESULT Renderer::draw(unsigned channel){
 
 HRESULT Renderer::draw(const NoteHistory& history, Clock::time_point now, unsigned channel){
     target_->BeginDraw();
-    target_->Clear(backgroundColor_);
+    target_->Clear(color(Brushes::Background));
 
     D2D1_SIZE_F size = target_->GetSize();
 
@@ -229,3 +206,16 @@ HRESULT Renderer::draw(const NoteHistory& history, Clock::time_point now, unsign
 
     return target_->EndDraw();
 }
+
+bool Renderer::createBrush(Renderer::Brushes b){
+    HRESULT result = target_->CreateSolidColorBrush(
+        color(b),
+        brush(b).GetAddressOf()
+    );
+    if (FAILED(result))
+        std::cerr << "Failed to create " << toString(b) << " brush.\n";
+    return SUCCEEDED(result);
+}
+
+
+

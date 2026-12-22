@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <utility>
+
 #include "Rect.hpp"
 
 class KeyboardLayout{

@@ -8,16 +8,40 @@
 #include "KeyboardLayout.hpp"
 #include "NoteHistory.hpp"
 
+struct ColorOptions{
+    D2D1::ColorF pressedKeyColor = D2D1::ColorF(0x15867B);
+    D2D1::ColorF whiteKeyColor = D2D1::ColorF(0xFFFFFF);
+    D2D1::ColorF whiteBarColor = D2D1::ColorF(0x199E91);
+    D2D1::ColorF blackBarColor = D2D1::ColorF(0x0A403A);
+    D2D1::ColorF backgroundColor = D2D1::ColorF::Black;
+    D2D1::ColorF borderColor = D2D1::ColorF::Black;
+};
+
 class Renderer{
     public:
-        Renderer() = default;
-        explicit Renderer(
-            float strokeWidth,
-            D2D1::ColorF pressedColor,
-            float pixelsPerSecond
+        enum class Brushes{
+            Background,
+            Border,
+            PressFill,
+            WhiteFill,
+            WhiteBar,
+            BlackBar,
+            Count
+        };
+        Renderer(
+            float strokeWidth = 2.0f,
+            float pixelsPerSecond = 200.0f,
+            ColorOptions cOptions = ColorOptions{}
         ) : 
-            pressedColor_(pressedColor),
-            strokeWidth_(strokeWidth),
+            strokeWidth_(strokeWidth), 
+            colors_{
+                cOptions.backgroundColor,
+                cOptions.borderColor,
+                cOptions.pressedKeyColor,
+                cOptions.whiteKeyColor,
+                cOptions.whiteBarColor,
+                cOptions.blackBarColor
+            },
             pixelsPerSecond_(pixelsPerSecond)
         {}
 
@@ -54,34 +78,23 @@ class Renderer{
     private:
         Microsoft::WRL::ComPtr<ID2D1Factory> factory_; 
         Microsoft::WRL::ComPtr<ID2D1HwndRenderTarget> target_;
-        D2D1::ColorF pressedColor_{0x15867B};
-        D2D1::ColorF whiteColor_{0xFFFFFF};
-        D2D1::ColorF whiteBarColor_{0x199E91};
-        D2D1::ColorF blackBarColor_{0x0A403A};
-        D2D1::ColorF backgroundColor_ = D2D1::ColorF::Black;
+
         KeyboardLayout keyboardLayout_{}; 
         const float strokeWidth_ = 2.0f;
         float whiteRoundedRadius_ = 9.0f;
         float blackRoundedRadius_ = 5.0f;
         float gapWidth_ = 5.0f;
 
-        enum class Brushes{
-            Background,
-            Border,
-            PressFill,
-            WhiteFill,
-            WhiteBar,
-            BlackBar,
-            Count
-        };
         std::array<
             Microsoft::WRL::ComPtr<ID2D1SolidColorBrush>, 
             static_cast<std::size_t>(Brushes::Count)
         > brushes_{};
         std::array<
-            int,
+            D2D1::ColorF,
             static_cast<std::size_t>(Brushes::Count)
-        > colors_{};
+        > colors_;
         Microsoft::WRL::ComPtr<ID2D1SolidColorBrush>& brush(Renderer::Brushes b);
+        D2D1::ColorF color(Renderer::Brushes b);
+        bool createBrush(Renderer::Brushes brush);
         float pixelsPerSecond_ = 200;
 };
