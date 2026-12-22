@@ -1,6 +1,8 @@
 #pragma once
+
 #include <string>
 #include <optional>
+
 #include "Clock.hpp"
 
 std::string noteName(unsigned midiKey);

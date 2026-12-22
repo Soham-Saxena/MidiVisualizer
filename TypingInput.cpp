@@ -1,4 +1,5 @@
 #include "TypingInput.hpp"
+
 #include <ranges>
 
 void TypingInput::keyDown(char chr, Clock::time_point now){

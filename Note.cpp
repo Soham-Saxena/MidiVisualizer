@@ -1,4 +1,5 @@
 #include "Note.hpp"
+
 #include <array>
 #include <stdexcept>
 

@@ -5,6 +5,7 @@
 #include <windows.h>
 #include <atomic>
 #include <mmsystem.h>
+
 #include "MidiMessage.hpp"
 
 class MidiInput{

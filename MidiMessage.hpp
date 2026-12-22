@@ -1,7 +1,6 @@
 #pragma once
 #include "Clock.hpp"
 
-
 struct MidiMessage{
     unsigned status;
     unsigned note;

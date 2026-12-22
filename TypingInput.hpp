@@ -4,6 +4,7 @@
 #include <queue>
 #include <stdexcept>
 #include <algorithm>
+
 #include "MidiMessage.hpp"
 #include "Clock.hpp"
 

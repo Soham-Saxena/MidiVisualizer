@@ -1,6 +1,6 @@
-#include <stdexcept>
-
 #include "KeyboardLayout.hpp"
+
+#include <stdexcept>
 
 float KeyboardLayout::keyboardTop(const Rect& size) const{
     float height = size.getHeight();

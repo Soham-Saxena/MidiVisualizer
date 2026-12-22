@@ -1,7 +1,9 @@
-#include <iostream>
 #include "MidiInput.hpp"
-#include "Clock.hpp"
+
+#include <iostream>
 #include <mmsystem.h>
+
+#include "Clock.hpp"
 
 
 MidiMessage decodeMidi(DWORD_PTR data){
