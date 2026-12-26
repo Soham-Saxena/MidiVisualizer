@@ -83,7 +83,7 @@ Requires **Windows** and a **MinGW-w64 g++ with C++20 support** (developed with 
 ```powershell
 git clone https://github.com/Soham-Saxena/MidiVisualizer.git
 cd MidiVisualizer
-g++ -std=c++20 -Wall -Wextra -DUNICODE -D_UNICODE -DNOMINMAX App.cpp MidiInput.cpp Renderer.cpp KeyboardLayout.cpp Note.cpp NoteHistory.cpp TypingInput.cpp -o App.exe -lwinmm -luser32 -ld2d1
+g++ -std=c++20 -Wall -Wextra -DUNICODE -D_UNICODE -DNOMINMAX App.cpp MidiInput.cpp Renderer.cpp KeyboardLayout.cpp Note.cpp NoteHistory.cpp TypingInput.cpp -o App.exe -lwinmm -luser32 -ld2d1 -ldwrite
 ```
 
 `.vscode/tasks.json` has the same build as a VS Code task. Change its compiler path to match your machine, and run it with `App.cpp` open.

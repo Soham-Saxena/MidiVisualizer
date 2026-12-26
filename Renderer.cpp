@@ -4,6 +4,7 @@
 #include <chrono>
 #include <algorithm>
 #include <string_view>
+#include <string>
 
 #include "Rect.hpp"
 
@@ -48,7 +49,7 @@ ComPtr<ID2D1SolidColorBrush>& Renderer::brush(Renderer::Brushes b){
     return brushes_.at(static_cast<size_t>(b));
 }
 
-D2D1::ColorF Renderer::color(Renderer::Brushes b){
+D2D1::ColorF Renderer::color(Renderer::Brushes b) const{
     return colors_.at(static_cast<size_t>(b));
 }
 
@@ -83,6 +84,31 @@ bool Renderer::initialize(HWND window){
         std::cerr << "Failed to create render target.";
         return false;
     }
+
+    result = DWriteCreateFactory(
+        DWRITE_FACTORY_TYPE_SHARED,
+        __uuidof(IDWriteFactory),
+        reinterpret_cast<IUnknown**>(textFactory_.GetAddressOf())
+    );
+    if (FAILED(result)){
+        std::cerr << "Failed to create text factory.";
+        return false;
+    }
+
+    result = textFactory_->CreateTextFormat(
+        L"Segoe UI", nullptr,
+        DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
+        textSize_, L"en-us", 
+        textFormat_.GetAddressOf()
+    );
+    if (FAILED(result)){
+        std::cerr << "Failed to create text format.";
+        return false;
+    }
+    textFormat_->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+    textFormat_->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_FAR);
+    textFormat_->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+
     bool success = true;
     for (size_t i = 0; i < static_cast<size_t>(Brushes::Count); ++i){
         auto brush = static_cast<Brushes>(i);
@@ -138,6 +164,20 @@ HRESULT Renderer::draw(const NoteHistory& history, Clock::time_point now, unsign
                 brush(Brushes::Border).Get(),
                 strokeWidth_
             );
+        
+        if (KeyboardLayout::isC(midiKey)){
+            std::string s = noteName(midiKey);
+            std::wstring wide(s.begin(), s.end());
+            D2D1_RECT_F textBB = rect;
+            textBB.bottom -= (textBB.bottom - textBB.top) * textBottomRatio_;
+
+            target_->DrawTextW(
+                wide.c_str(), static_cast<UINT32>(wide.size()),
+                textFormat_.Get(),
+                textBB,
+                brush(Brushes::Border).Get()
+            );
+        }
     };
     Rect drawArea = keyboardLayout_.areaAboveKeyboard(r_size);
     auto drawBar = [&](const Note& note){

@@ -4,6 +4,7 @@
 #include <array>
 #include <windows.h>
 #include <wrl/client.h>
+#include <dwrite.h>
 
 #include "KeyboardLayout.hpp"
 #include "NoteHistory.hpp"
@@ -78,12 +79,17 @@ class Renderer{
     private:
         Microsoft::WRL::ComPtr<ID2D1Factory> factory_; 
         Microsoft::WRL::ComPtr<ID2D1HwndRenderTarget> target_;
+        Microsoft::WRL::ComPtr<IDWriteFactory> textFactory_;
+        Microsoft::WRL::ComPtr<IDWriteTextFormat> textFormat_;
 
         KeyboardLayout keyboardLayout_{}; 
-        const float strokeWidth_ = 2.0f;
+        const float strokeWidth_;
         float whiteRoundedRadius_ = 9.0f;
         float blackRoundedRadius_ = 5.0f;
         float gapWidth_ = 5.0f;
+
+        static constexpr float textSize_ = 14.0f;
+        static constexpr float textBottomRatio_ = 0.05f;
 
         std::array<
             Microsoft::WRL::ComPtr<ID2D1SolidColorBrush>, 
@@ -94,7 +100,7 @@ class Renderer{
             static_cast<std::size_t>(Brushes::Count)
         > colors_;
         Microsoft::WRL::ComPtr<ID2D1SolidColorBrush>& brush(Renderer::Brushes b);
-        D2D1::ColorF color(Renderer::Brushes b);
+        D2D1::ColorF color(Renderer::Brushes b) const;
         bool createBrush(Renderer::Brushes brush);
-        float pixelsPerSecond_ = 200;
+        float pixelsPerSecond_;
 };
