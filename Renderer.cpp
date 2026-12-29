@@ -139,43 +139,35 @@ HRESULT Renderer::draw(const NoteHistory& history, Clock::time_point now, unsign
     const Rect r_size = toRect(size);
 
     auto drawKey = [&](unsigned midiKey){
-        D2D1_RECT_F rect = toD2D1Rect(keyboardLayout_.keyRect(midiKey, r_size));
+        Rect rect = keyboardLayout_.keyRect(midiKey, r_size);
         const bool pressed = history.isHeld(channel, midiKey);
         const bool isWhite = keyboardLayout_.isWhiteKey(midiKey);
-        if (pressed)
-            target_->FillRectangle(
-                rect,
-                brush(Brushes::PressFill).Get()
-            );
-        else if (!isWhite)
-            target_->FillRectangle(
-                rect,
-                brush(Brushes::Border).Get()
-            );
-        else
-            target_->FillRectangle(
-                rect,
-                brush(Brushes::WhiteFill).Get()
-            );
+        Brushes pickedBrush;
+        if (pressed) pickedBrush = Brushes::PressFill;
+        else if (!isWhite) pickedBrush = Brushes::Border;
+        else pickedBrush = Brushes::WhiteFill;
+
+        fillRect(
+            rect,
+            pickedBrush
+        );
 
         if(pressed || isWhite)
-            target_->DrawRectangle(
+            drawRect(
                 rect,
-                brush(Brushes::Border).Get(),
+                Brushes::Border,
                 strokeWidth_
             );
         
         if (KeyboardLayout::isC(midiKey)){
             std::string s = noteName(midiKey);
-            std::wstring wide(s.begin(), s.end());
-            D2D1_RECT_F textBB = rect;
-            textBB.bottom -= (textBB.bottom - textBB.top) * textBottomRatio_;
+            Rect textBb = rect;
+            textBb.bottom -= (textBb.bottom - textBb.top) * textBottomRatio_;
 
-            target_->DrawTextW(
-                wide.c_str(), static_cast<UINT32>(wide.size()),
-                textFormat_.Get(),
-                textBB,
-                brush(Brushes::Border).Get()
+            drawText(
+                s,
+                textBb,
+                Brushes::Border
             );
         }
     };
@@ -203,19 +195,22 @@ HRESULT Renderer::draw(const NoteHistory& history, Clock::time_point now, unsign
         });
 
         if (isWhite)
-            target_->FillRoundedRectangle(
-                toD2D1RoundedRect(noteBar, radius),
-                brush(Brushes::WhiteBar).Get()
+            fillRoundedRect(
+                noteBar, 
+                radius,
+                Brushes::WhiteBar
             );
         else{
-            target_->DrawRoundedRectangle(
-                toD2D1RoundedRect(noteBar, radius),
-                brush(Brushes::Background).Get(),
+            drawRoundedRect(
+                noteBar, 
+                radius,
+                Brushes::Background,
                 gapWidth_ * 2
             );
-            target_->FillRoundedRectangle(
-                toD2D1RoundedRect(noteBar, radius),
-                brush(Brushes::BlackBar).Get()
+            fillRoundedRect(
+                noteBar, 
+                radius,
+                Brushes::BlackBar
             );
         }
     };
@@ -257,5 +252,43 @@ bool Renderer::createBrush(Renderer::Brushes b){
     return SUCCEEDED(result);
 }
 
+void Renderer::fillRect(const Rect &rect, Brushes b){
+    target_->FillRectangle(
+        toD2D1Rect(rect),
+        brush(b).Get()
+    );
+}
 
+void Renderer::drawRect(const Rect &rect, Brushes b, float strokeWidth){
+    target_->DrawRectangle(
+        toD2D1Rect(rect),
+        brush(b).Get(),
+        strokeWidth
+    );
+}
 
+void Renderer::fillRoundedRect(const Rect &rect, const float radius, Brushes b){
+    target_->FillRoundedRectangle(
+        toD2D1RoundedRect(rect, radius),
+        brush(b).Get()
+    );
+}
+
+void Renderer::drawRoundedRect(const Rect &rect, const float radius, Brushes b, float strokeWidth){
+    target_->DrawRoundedRectangle(
+        toD2D1RoundedRect(rect, radius),
+        brush(b).Get(),
+        strokeWidth
+    );
+}
+
+void Renderer::drawText(const std::string& text, const Rect &textBb, Brushes b){
+    std::wstring wide(text.begin(), text.end());
+
+    target_->DrawTextW(
+        wide.c_str(), static_cast<UINT32>(wide.size()),
+        textFormat_.Get(),
+        toD2D1Rect(textBb),
+        brush(b).Get()
+    );
+}

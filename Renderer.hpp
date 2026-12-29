@@ -76,6 +76,14 @@ class Renderer{
         HRESULT draw(const NoteHistory& history, Clock::time_point now, unsigned channel = 0);
         //Returns total duration of visibility of a note bar on the renderer.
         Clock::duration visibleDuration() const;
+
+        //Drawing functions
+
+        void fillRect(const Rect& rect, Brushes b);
+        void drawRect(const Rect& rect, Brushes b, float strokeWidth = 1.0f);
+        void fillRoundedRect(const Rect& rect, const float radius, Brushes b);
+        void drawRoundedRect(const Rect& rect, const float radius, Brushes b, float strokeWidth = 1.0f);
+        void drawText(const std::string text, const Rect& textBb, Brushes b);
     private:
         Microsoft::WRL::ComPtr<ID2D1Factory> factory_; 
         Microsoft::WRL::ComPtr<ID2D1HwndRenderTarget> target_;
