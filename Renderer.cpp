@@ -173,3 +173,13 @@ void Renderer::drawText(const std::string& text, const Rect &textBb, Brushes b){
         brush(b).Get()
     );
 }
+
+void Renderer::addClip(Rect rect){
+    target_->PushAxisAlignedClip(
+        toD2D1Rect(rect),
+        D2D1_ANTIALIAS_MODE_ALIASED
+    );
+}
+void Renderer::removeClip(){
+    target_->PopAxisAlignedClip();
+}
