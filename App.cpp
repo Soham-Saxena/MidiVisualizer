@@ -2,17 +2,18 @@
 #include <windows.h>
 #include <chrono>
 
-#include "MidiInput.hpp"
-#include "Renderer.hpp"
-#include "NoteHistory.hpp"
 #include "TypingInput.hpp"
+#include "MidiInput.hpp"
 #include "Clock.hpp"
+#include "NoteHistory.hpp"
+#include "Renderer.hpp"
+#include "Widgets/PianoRollWidget.hpp"
+
 
 enum class Mode{
     Typing,
     MIDIDevice
 };
-
 const Mode mode = Mode::Typing;
 
 struct AppData{
@@ -20,15 +21,15 @@ struct AppData{
     MidiInput mInput;
     TypingInput tInput;
     NoteHistory noteHistory;
+    PianoRollWidget pWidget;
     const Clock::duration bufferTime = std::chrono::milliseconds(500);
 
-    unsigned channel = 0;
     bool minimized = false;
 };
 namespace{
     void updateNoteLifetime(AppData& data){
         data.noteHistory.setNoteLifetime(
-            data.renderer.visibleDuration() + data.bufferTime
+            data.pWidget.visibleDuration() + data.bufferTime
         );
     }
 
@@ -61,6 +62,7 @@ LRESULT CALLBACK windowProc(
         if (auto* data = lookUpData(window)){
             if (wParam != SIZE_MINIMIZED){
                 data->renderer.resize(LOWORD(lParam), HIWORD(lParam));
+                data->pWidget.setLocalArea(data->renderer.area());
                 updateNoteLifetime(*data);
             }
         
@@ -163,6 +165,7 @@ int main(){
         DestroyWindow(window);
         return 1;
     }
+    data.pWidget.setLocalArea(data.renderer.area());
     SetWindowLongPtrW(
         window,
         GWLP_USERDATA,
@@ -195,7 +198,14 @@ int main(){
         data.noteHistory.prune(now);
 
         if (!data.minimized){
-            HRESULT result = data.renderer.draw(data.noteHistory, now, data.channel);
+            data.renderer.beginFrame();
+            data.renderer.clearRenderArea();
+            data.pWidget.draw({
+                .history = data.noteHistory,
+                .now = now,
+                .renderer = data.renderer
+            });
+            HRESULT result = data.renderer.endFrame();
             if (FAILED(result)){
                 data.mInput.stop();
                 std::cerr << "Failed to draw a frame.\n";

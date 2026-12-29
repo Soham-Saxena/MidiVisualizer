@@ -39,12 +39,6 @@ namespace{
     }
 }
 
-Clock::duration Renderer::visibleDuration() const{
-    return std::chrono::duration_cast<Clock::duration>(std::chrono::duration<float>(
-        keyboardLayout_.areaAboveKeyboard(toRect(target_->GetSize())).getHeight() / pixelsPerSecond_ 
-    ));
-}
-
 ComPtr<ID2D1SolidColorBrush>& Renderer::brush(Renderer::Brushes b){
     return brushes_.at(static_cast<size_t>(b));
 }
@@ -125,121 +119,8 @@ void Renderer::resize(UINT width, UINT height){
     }
 }
 
-HRESULT Renderer::draw(unsigned channel){
-    NoteHistory temp{};
-    return this->draw(temp, Clock::now(), channel);
-}
-
-HRESULT Renderer::draw(const NoteHistory& history, Clock::time_point now, unsigned channel){
-    target_->BeginDraw();
-    target_->Clear(color(Brushes::Background));
-
-    D2D1_SIZE_F size = target_->GetSize();
-
-    const Rect r_size = toRect(size);
-
-    auto drawKey = [&](unsigned midiKey){
-        Rect rect = keyboardLayout_.keyRect(midiKey, r_size);
-        const bool pressed = history.isHeld(channel, midiKey);
-        const bool isWhite = keyboardLayout_.isWhiteKey(midiKey);
-        Brushes pickedBrush;
-        if (pressed) pickedBrush = Brushes::PressFill;
-        else if (!isWhite) pickedBrush = Brushes::Border;
-        else pickedBrush = Brushes::WhiteFill;
-
-        fillRect(
-            rect,
-            pickedBrush
-        );
-
-        if(pressed || isWhite)
-            drawRect(
-                rect,
-                Brushes::Border,
-                strokeWidth_
-            );
-        
-        if (KeyboardLayout::isC(midiKey)){
-            std::string s = noteName(midiKey);
-            Rect textBb = rect;
-            textBb.bottom -= (textBb.bottom - textBb.top) * textBottomRatio_;
-
-            drawText(
-                s,
-                textBb,
-                Brushes::Border
-            );
-        }
-    };
-    Rect drawArea = keyboardLayout_.areaAboveKeyboard(r_size);
-    auto drawBar = [&](const Note& note){
-        Rect noteBar = keyboardLayout_.keyRect(note.key, r_size);
-
-        const bool isWhite = keyboardLayout_.isWhiteKey(note.key);
-        float radius = std::min({
-            (isWhite) ? whiteRoundedRadius_ : blackRoundedRadius_,
-            noteBar.getWidth()/2
-        });
-        auto getY = [&](Clock::time_point t){
-            return (drawArea.bottom - std::chrono::duration<float>(now - t).count() * pixelsPerSecond_);
-        };
-        if (note.endTime) //no longer pressed
-            noteBar.bottom = getY(note.endTime.value());
-        else //pressed
-            noteBar.bottom = getY(now) + radius;
-        noteBar.top = getY(note.startTime);
-
-        radius = std::min({
-            radius,
-            noteBar.getHeight()/2
-        });
-
-        if (isWhite)
-            fillRoundedRect(
-                noteBar, 
-                radius,
-                Brushes::WhiteBar
-            );
-        else{
-            drawRoundedRect(
-                noteBar, 
-                radius,
-                Brushes::Background,
-                gapWidth_ * 2
-            );
-            fillRoundedRect(
-                noteBar, 
-                radius,
-                Brushes::BlackBar
-            );
-        }
-    };
-    auto isDrawable = [&](const Note& note){
-        return (
-            (note.channel == channel) &&
-            keyboardLayout_.contains(note.key)
-        );
-    };
-
-    for(const auto& note : history.notes())
-        if (isDrawable(note) && this->keyboardLayout_.isWhiteKey(note.key))
-            drawBar(note);
-    for(const auto& note : history.notes())
-        if (isDrawable(note) && !this->keyboardLayout_.isWhiteKey(note.key))
-            drawBar(note);
-
-    const unsigned first = this->keyboardLayout_.getFirstNote();
-    const unsigned last = this->keyboardLayout_.lastMidiNote();
-    for(unsigned i = first; i <= last; i++){
-        if (this->keyboardLayout_.isWhiteKey(i))
-            drawKey(i);
-    }
-    for(unsigned i = first; i <= last; i++){
-        if (!this->keyboardLayout_.isWhiteKey(i))
-            drawKey(i);
-    }
-
-    return target_->EndDraw();
+Rect Renderer::area() const{
+    return toRect(target_->GetSize());
 }
 
 bool Renderer::createBrush(Renderer::Brushes b){

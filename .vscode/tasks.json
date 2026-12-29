@@ -6,7 +6,7 @@
             "command": "C:\\Users\\Soham Saxena\\Downloads\\winlibs-x86_64-posix-seh-gcc-15.2.0-mingw-w64ucrt-13.0.0-r1\\mingw64\\bin\\g++.exe",
             "args": [
                 "-fdiagnostics-color=always",
-                "-g",
+                "-g", "-I.",
                 "${file}",
                 "MidiInput.cpp",
                 "Renderer.cpp",
@@ -14,6 +14,7 @@
                 "Note.cpp",
                 "NoteHistory.cpp",
                 "TypingInput.cpp",
+                "Widgets/PianoRollWidget.cpp",
                 "-o",
                 "${fileDirname}\\${fileBasenameNoExtension}.exe",
                 "-lwinmm",

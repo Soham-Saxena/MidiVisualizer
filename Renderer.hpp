@@ -5,9 +5,9 @@
 #include <windows.h>
 #include <wrl/client.h>
 #include <dwrite.h>
+#include <string>
 
-#include "KeyboardLayout.hpp"
-#include "NoteHistory.hpp"
+#include "Rect.hpp"
 
 struct ColorOptions{
     D2D1::ColorF pressedKeyColor = D2D1::ColorF(0x15867B);
@@ -30,11 +30,8 @@ class Renderer{
             Count
         };
         Renderer(
-            float strokeWidth = 2.0f,
-            float pixelsPerSecond = 200.0f,
             ColorOptions cOptions = ColorOptions{}
         ) : 
-            strokeWidth_(strokeWidth), 
             colors_{
                 cOptions.backgroundColor,
                 cOptions.borderColor,
@@ -42,8 +39,7 @@ class Renderer{
                 cOptions.whiteKeyColor,
                 cOptions.whiteBarColor,
                 cOptions.blackBarColor
-            },
-            pixelsPerSecond_(pixelsPerSecond)
+            }
         {}
 
         Renderer(const Renderer&) = delete;
@@ -63,41 +59,25 @@ class Renderer{
          */
         void resize(UINT width, UINT height);
 
-        /**
-         * Draws a default keyboard (no state checking).
-         */
-        HRESULT draw(unsigned channel = 0);
-        /**
-         * Draws the keyboard based on provided state and channel.
-         * 
-         * @param history The observed @ref NoteHistory to draw.
-         * @param channel The `MIDI` channel to observe.
-         */
-        HRESULT draw(const NoteHistory& history, Clock::time_point now, unsigned channel = 0);
-        //Returns total duration of visibility of a note bar on the renderer.
-        Clock::duration visibleDuration() const;
+        Rect area() const;
 
         //Drawing functions
-
+        void clearRenderArea(Brushes b = Brushes::Background) { 
+            target_->Clear(colors_.at(static_cast<size_t>(b)));
+        };
         void fillRect(const Rect& rect, Brushes b);
         void drawRect(const Rect& rect, Brushes b, float strokeWidth = 1.0f);
         void fillRoundedRect(const Rect& rect, const float radius, Brushes b);
         void drawRoundedRect(const Rect& rect, const float radius, Brushes b, float strokeWidth = 1.0f);
-        void drawText(const std::string text, const Rect& textBb, Brushes b);
+        void drawText(const std::string& text, const Rect& textBb, Brushes b);
+        void beginFrame() { target_->BeginDraw(); }
+        HRESULT endFrame() { return target_->EndDraw(); }
     private:
         Microsoft::WRL::ComPtr<ID2D1Factory> factory_; 
         Microsoft::WRL::ComPtr<ID2D1HwndRenderTarget> target_;
         Microsoft::WRL::ComPtr<IDWriteFactory> textFactory_;
         Microsoft::WRL::ComPtr<IDWriteTextFormat> textFormat_;
-
-        KeyboardLayout keyboardLayout_{}; 
-        const float strokeWidth_;
-        float whiteRoundedRadius_ = 9.0f;
-        float blackRoundedRadius_ = 5.0f;
-        float gapWidth_ = 5.0f;
-
         static constexpr float textSize_ = 14.0f;
-        static constexpr float textBottomRatio_ = 0.05f;
 
         std::array<
             Microsoft::WRL::ComPtr<ID2D1SolidColorBrush>, 
@@ -110,5 +90,4 @@ class Renderer{
         Microsoft::WRL::ComPtr<ID2D1SolidColorBrush>& brush(Renderer::Brushes b);
         D2D1::ColorF color(Renderer::Brushes b) const;
         bool createBrush(Renderer::Brushes brush);
-        float pixelsPerSecond_;
 };
