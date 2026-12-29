@@ -80,6 +80,6 @@ class KeyboardLayout{
             unsigned lastMidiNote = this->lastMidiNote();
             return whiteKeyCount(lastMidiNote) + (this->isWhiteKey(lastMidiNote) ? 1 : 0);
         }
-        float keyboardTop(const Rect& size) const;
+        float keyboardTop(const Rect& area) const;
         static constexpr std::array<int8_t, 13> whiteKeys_ = {0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6, 7};
 };
