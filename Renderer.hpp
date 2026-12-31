@@ -70,6 +70,8 @@ class Renderer{
         void fillRoundedRect(const Rect& rect, const float radius, Brushes b);
         void drawRoundedRect(const Rect& rect, const float radius, Brushes b, float strokeWidth = 1.0f);
         void drawText(const std::string& text, const Rect& textBb, Brushes b);
+        void addClip(Rect rect);
+        void removeClip();
         void beginFrame() { target_->BeginDraw(); }
         HRESULT endFrame() { return target_->EndDraw(); }
     private:
