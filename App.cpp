@@ -21,7 +21,8 @@ struct AppData{
     MidiInput mInput;
     TypingInput tInput;
     NoteHistory noteHistory;
-    PianoRollWidget pWidget;
+    PianoRollWidget pWidget1;
+    PianoRollWidget pWidget2;
     const Clock::duration bufferTime = std::chrono::milliseconds(500);
 
     bool minimized = false;
@@ -29,7 +30,10 @@ struct AppData{
 namespace{
     void updateNoteLifetime(AppData& data){
         data.noteHistory.setNoteLifetime(
-            data.pWidget.visibleDuration() + data.bufferTime
+            data.pWidget1.visibleDuration() + data.bufferTime
+        );
+        data.noteHistory.setNoteLifetime(
+            data.pWidget2.visibleDuration() + data.bufferTime
         );
     }
 
@@ -62,7 +66,9 @@ LRESULT CALLBACK windowProc(
         if (auto* data = lookUpData(window)){
             if (wParam != SIZE_MINIMIZED){
                 data->renderer.resize(LOWORD(lParam), HIWORD(lParam));
-                data->pWidget.setLocalArea(data->renderer.area());
+                Rect area = data->renderer.area();
+                data->pWidget1.updateArea(area);
+                data->pWidget2.updateArea(area);
                 updateNoteLifetime(*data);
             }
         
@@ -128,6 +134,13 @@ void printNoteEvent(const MidiMessage& event){
 
 int main(){
     AppData data{};
+    data.pWidget1.setPlacement({
+        .bottom = Length{.fraction = 0.5},
+    });
+    data.pWidget2.setPlacement({
+        .top = Length{.fraction = 0.5}
+    });
+
     if (mode == Mode::MIDIDevice)
         if(!data.mInput.start(0, true)) return 1;
 
@@ -165,7 +178,9 @@ int main(){
         DestroyWindow(window);
         return 1;
     }
-    data.pWidget.setLocalArea(data.renderer.area());
+    Rect area = data.renderer.area();
+    data.pWidget1.updateArea(area);
+    data.pWidget2.updateArea(area);
     SetWindowLongPtrW(
         window,
         GWLP_USERDATA,
@@ -200,11 +215,14 @@ int main(){
         if (!data.minimized){
             data.renderer.beginFrame();
             data.renderer.clearRenderArea();
-            data.pWidget.draw({
+            WidgetContext context = {
                 .history = data.noteHistory,
                 .now = now,
                 .renderer = data.renderer
-            });
+            };
+            data.pWidget1.render(context);
+            data.pWidget2.render(context);
+            
             HRESULT result = data.renderer.endFrame();
             if (FAILED(result)){
                 data.mInput.stop();

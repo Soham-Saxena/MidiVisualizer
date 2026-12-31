@@ -8,8 +8,6 @@
 class PianoRollWidget : public Widget{
     public: 
         PianoRollWidget() = default;
-        void draw(const WidgetContext& context) override;
-
         //Returns total duration of visibility of a note bar on the renderer.
         Clock::duration visibleDuration() const;
         void setChannel(unsigned channel){
@@ -22,6 +20,7 @@ class PianoRollWidget : public Widget{
             return channel_;
         }
     private:
+        void draw(const WidgetContext& context) override;
         unsigned channel_ = 0;
         KeyboardLayout keyboardLayout_{}; 
         const float strokeWidth_ = 2.0f;
